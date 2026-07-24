@@ -2212,11 +2212,23 @@ export class AutotaskService {
     try {
       this.logger.debug('Searching service calls with options:', options);
       const filters: QueryFilter[] = [];
+      const companyId = options.companyId ?? options.companyID;
+      if (companyId !== undefined) {
+        filters.push({ op: 'eq', field: 'companyID', value: companyId });
+      }
       if (options.status !== undefined) {
         filters.push({ op: 'eq', field: 'status', value: options.status });
       }
-      if (options.startDate) {
-        filters.push({ op: 'gte', field: 'startDateTime', value: options.startDate });
+      // startAfter/startBefore are the documented tool params and both scope the
+      // call's startDateTime. startDate/endDate are retained for backward
+      // compatibility with any internal callers (endDate keeps its original
+      // endDateTime semantics).
+      const startAfter = options.startAfter ?? options.startDate;
+      if (startAfter) {
+        filters.push({ op: 'gte', field: 'startDateTime', value: startAfter });
+      }
+      if (options.startBefore) {
+        filters.push({ op: 'lte', field: 'startDateTime', value: options.startBefore });
       }
       if (options.endDate) {
         filters.push({ op: 'lte', field: 'endDateTime', value: options.endDate });

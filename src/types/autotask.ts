@@ -581,6 +581,9 @@ export interface AutotaskQueryOptionsExtended extends AutotaskQueryOptions {
   expenseReportId?: number;
   startDate?: string;
   endDate?: string;
+  // Service call date filters (match the tool schema param names)
+  startAfter?: string;
+  startBefore?: string;
 }
 
 // Note: Ticket status values are instance-specific picklist values.

@@ -312,7 +312,17 @@ export class AutotaskService {
     const http = await this.ensureClient();
     try {
       this.logger.debug(`Updating contact ${id}:`, updates);
-      await http.update('Contacts', id, updates as Record<string, any>);
+      // Contacts are a child entity of Companies. The flat `/Contacts` route
+      // 404s on PATCH and the Zone-DE1 PUT fallback 405s on this entity too —
+      // confirmed against the live API (webservices29). The only route that
+      // actually works is the parent-scoped one: PATCH /Companies/{companyID}/Contacts
+      // with {id, ...fields}, same convention as the ServiceCallTickets fix.
+      // companyID isn't part of the update payload, so it's read back first.
+      const existing = await this.getContact(id);
+      if (!existing?.companyID) {
+        throw new Error(`Cannot update contact ${id}: contact not found or missing companyID`);
+      }
+      await http.childUpdate('Companies', existing.companyID, 'Contacts', id, updates as Record<string, any>);
       this.logger.info(`Contact ${id} updated successfully`);
     } catch (error) {
       this.logger.error(`Failed to update contact ${id}:`, error);
